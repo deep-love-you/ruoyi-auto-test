@@ -1,9 +1,8 @@
 version: "1.0"
 name: ruoyi-auto-test
 displayName: 若依自动化测试
-
 stages:
-- name: 构建
+- name: 构建与检查
   displayName: 构建与检查
   strategy: naturally
   trigger: auto
@@ -18,3 +17,12 @@ stages:
     - python --version
     - python -m pytest cases/ --collect-only -q
     notify: []
+triggers:
+  trigger: auto
+  push:
+    branches:
+      prefix:
+      - main
+      precise: []
+      include: []
+notify: []
