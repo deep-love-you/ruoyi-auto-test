@@ -1,5 +1,7 @@
 # 若依管理系统 自动化测试
 
+> ✅ **CI**：已接入 Gitee Go，推送 main 分支自动校验用例
+
 基于 **pytest + Playwright** 的接口与 UI 自动化测试项目，被测系统为 [RuoYi-Vue 3.8.8](https://gitee.com/y_project/RuoYi-Vue)（若依后台管理系统）。
 
 ## 技术栈
