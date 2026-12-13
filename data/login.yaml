@@ -1,0 +1,13 @@
+- username: admin
+  password: admin123
+  expect: 200
+
+- username: admin
+  password: wrong
+  expect: 500
+
+- username: ""
+  password: admin123
+  expect: 500
+
+
