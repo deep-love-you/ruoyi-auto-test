@@ -20,6 +20,15 @@ jobs:
       - name: 拉取若依 v3.8.8 源码
         run: git clone --depth 1 --branch v3.8.8 https://gitee.com/y_project/RuoYi-Vue.git RuoYi-Vue
 
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: 打包若依后端
+        working-directory: RuoYi-Vue
+        run: mvn -B -DskipTests package
+
       - name: 构建后端镜像
         run: docker build -f Dockerfile.ci -t ruoyi-backend:v1 ./RuoYi-Vue
 
