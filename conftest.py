@@ -13,7 +13,6 @@ from apis.login import login
 from config.settings import ADMIN
 from pages.login_page import LoginPage
 
-
 # admin的token
 @pytest.fixture(scope="session")  # fixture省去手动实例化，并且在所有用例中共用
 def admin_token():
