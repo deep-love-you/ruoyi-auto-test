@@ -1,0 +1,86 @@
+name: RuoYi 自动化测试
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      WEB_URL: http://localhost:8088
+      API_URL: http://localhost:8080
+      REDIS_PASSWORD: pass4Redis
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 拉取若依 v3.8.8 源码
+        run: git clone --depth 1 --branch v3.8.8 https://gitee.com/y_project/RuoYi-Vue.git RuoYi-Vue
+
+      - name: 构建后端镜像
+        run: docker build -f Dockerfile.ci -t ruoyi-backend:v1 ./RuoYi-Vue
+
+      - name: 启动 MySQL / Redis / 后端
+        run: docker compose -f docker-compose.ci.yml up -d
+
+      - name: 等待后端就绪
+        run: |
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:8080/captchaImage > /dev/null; then
+              echo "backend ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose -f docker-compose.ci.yml logs backend
+          exit 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '14.15.5'
+
+      - name: 启动前端
+        working-directory: RuoYi-Vue/ruoyi-ui
+        env:
+          port: 8088
+        run: |
+          npm install
+          nohup npm run dev > frontend.log 2>&1 &
+
+      - name: 等待前端就绪
+        run: |
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:8088/ > /dev/null; then
+              echo "frontend ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          cat RuoYi-Vue/ruoyi-ui/frontend.log
+          exit 1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 安装测试依赖
+        run: |
+          pip install -r requirements.txt
+          playwright install --with-deps chromium
+
+      - name: 运行测试
+        run: python -m pytest cases/ -v --alluredir=reports/allure-results
+
+      - name: 保存测试报告数据
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results
+          path: reports/allure-results
+
+      - name: 停止容器
+        if: always()
+        run: docker compose -f docker-compose.ci.yml down -v

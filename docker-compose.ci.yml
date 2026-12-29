@@ -1,0 +1,48 @@
+services:
+  mysql:
+    image: mysql:5.7.44
+    environment:
+      MYSQL_ROOT_PASSWORD: "123456"
+      MYSQL_ROOT_HOST: "%"
+      MYSQL_DATABASE: "ry-vue"
+    volumes:
+      - ./RuoYi-Vue/sql:/docker-entrypoint-initdb.d:ro
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  redis:
+    image: redis:7
+    command: ["redis-server", "--requirepass", "pass4Redis"]
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "pass4Redis", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    image: ruoyi-backend:v1
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: on-failure
+    ports:
+      - "8080:8080"
+    command:
+      - --spring.datasource.druid.master.url=jdbc:mysql://mysql:3306/ry-vue?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=GMT%2B8
+      - --spring.datasource.druid.master.username=root
+      - --spring.datasource.druid.master.password=123456
+      - --spring.redis.host=redis
+      - --spring.redis.password=pass4Redis
+      - --ruoyi.profile=/app/uploadPath
+
+volumes:
+  mysql-data:
