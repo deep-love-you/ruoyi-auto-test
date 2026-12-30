@@ -3,11 +3,16 @@
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 
+import pytest
 import requests
 
 from config.settings import API_URL, TIMEOUT
 
 
+@pytest.mark.xfail(
+    reason="已知缺陷 BUG-005（禅道 #5）：并发同名新增两个都成功",
+    strict=True,
+)
 def test_create_same_username_concurrently(admin_token):
     gate = Barrier(2)  # 两个线程都到达这里，再一起继续（起跑线）
 
